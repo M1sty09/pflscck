@@ -25,7 +25,7 @@ body{color:var(--ink);font-family:var(--sans);overflow:hidden;
     radial-gradient(1100px 640px at 90% -14%, rgba(216,30,15,.10), transparent 62%),
     radial-gradient(900px 520px at 2% 4%, rgba(232,185,90,.22), transparent 60%),
     linear-gradient(180deg,#fffdf8 0%,#fdf6ea 60%,#fbf0dd 100%);
-  cursor:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="%23d81e0f" stroke-width="2"/><circle cx="10" cy="10" r="2.2" fill="%23d81e0f"/></svg>') 10 10, auto}
+  cursor:default}
 ::selection{background:var(--red);color:#fff}
 
 .grain{position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.05;mix-blend-mode:multiply;  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -34,6 +34,20 @@ body{color:var(--ink);font-family:var(--sans);overflow:hidden;
 /* 背景烟花（极淡，只在留白处可见） */
 .fw{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
   opacity:.9;filter:blur(.2px)}
+
+/* ===== 节目封面墙（占位格，后续可替换为节目封面图） ===== */
+.wall{position:fixed;inset:0;z-index:0;display:none;overflow:hidden;pointer-events:none;
+  gap:10px;padding:16px}
+.wall::before{content:'';position:absolute;inset:0;z-index:2;
+  background:linear-gradient(180deg,rgba(255,253,248,.58),rgba(253,246,234,.64));}
+body.f-wall .wall{display:grid}
+.wl{position:relative;border-radius:6px;overflow:hidden;
+  border:1px solid rgba(200,149,44,.32);display:flex;align-items:center;justify-content:center}
+.wl:nth-child(3n+1){background:rgba(216,30,15,.10)}
+.wl:nth-child(3n+2){background:rgba(200,149,44,.13)}
+.wl:nth-child(3n){background:rgba(255,253,248,.5)}
+.wl img{width:100%;height:100%;object-fit:cover;display:block}
+body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
 
 /* ===== 顶栏 ===== */
 .hdr{position:relative;z-index:20;flex:none;height:58px;display:flex;align-items:center;
@@ -143,7 +157,7 @@ body{color:var(--ink);font-family:var(--sans);overflow:hidden;
   line-height:.92;letter-spacing:-.01em;color:rgba(29,21,18,.20);
   font-variant-numeric:tabular-nums}
 
-.card.rolling{animation:jitter .16s infinite;
+.card.rolling{
   box-shadow:inset 0 0 0 4px var(--red), inset 0 0 0 6px rgba(200,149,44,.6),
              0 14px 26px rgba(216,30,15,.22)}
 .card.rolling .num{color:#c2140a}
@@ -188,13 +202,24 @@ body{color:var(--ink);font-family:var(--sans);overflow:hidden;
 .rst.danger{color:var(--red)}
 
 .spark{position:absolute;width:4px;height:4px;border-radius:50%;z-index:24;pointer-events:none;
-  background:currentColor;box-shadow:0 0 10px 2px currentColor;animation:spark 1.1s ease-out forwards}
+  background:currentColor;box-shadow:0 0 14px 4px currentColor;
+  animation:spark 1.2s cubic-bezier(.16,.72,.30,1) forwards}
+.shock{position:absolute;z-index:23;pointer-events:none;border-radius:50%;
+  border:2px solid currentColor;box-shadow:0 0 20px currentColor;
+  animation:shock .6s cubic-bezier(.1,.8,.3,1) forwards}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
-@keyframes jitter{0%{transform:translate(0,0)}50%{transform:translate(-1px,1px)}
-  100%{transform:translate(1px,-1px)}}
 @keyframes slam{0%{transform:scale(1.3)}60%{transform:scale(1)}}
-@keyframes spark{0%{opacity:1;transform:translate(0,0) scale(1)}70%{opacity:.9}
-  100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.3)}}
+@keyframes spark{0%{opacity:1;transform:translate(0,0) scale(1.35)}65%{opacity:.95}
+  100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.22)}}
+@keyframes shock{0%{opacity:.95;transform:translate(-50%,-50%) scale(.12)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+
+/* 一等奖：只留中间一张大牌 */
+.slots.solo{grid-template-columns:minmax(0,1fr);justify-items:center}
+.slots.solo .card{display:none}
+.slots.solo .card:nth-child(3){display:flex;width:min(620px,40vw);
+  height:clamp(280px,60vh,700px)}
+.slots.solo .card:nth-child(3) .num{font-size:min(43cqw,48cqh)}
 
 @media(max-width:1100px){
   .hdr-mid{display:none}
@@ -205,6 +230,7 @@ body{color:var(--ink);font-family:var(--sans);overflow:hidden;
 </head>
 <body>
 <canvas class="fw" id="fw" aria-hidden="true"></canvas>
+<div class="wall" id="wall" aria-hidden="true"></div>
 <div class="grain"></div>
 
 <header class="hdr">
@@ -214,6 +240,11 @@ body{color:var(--ink);font-family:var(--sans);overflow:hidden;
   </div>
   <div class="hdr-mid">新 年 快 乐 · 万 事 胜 意</div>
   <div class="hdr-r">
+    <button class="fs" id="wallBtn" title="节目封面墙开关">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"
+        stroke-linecap="square"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span>封 面 墙</span>
+    </button>
     <button class="fs" id="recBtn" title="抽奖记录（R）">
       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"
         stroke-linecap="square"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
@@ -270,10 +301,13 @@ body{color:var(--ink);font-family:var(--sans);overflow:hidden;
 var TOTAL = 9999, DRAW = 5, KEY = 'phantom_newyear_v5';
 var PRIZES = [
   { en:'LUCKY DRAW',   cn:'幸运奖', n:40 },
-  { en:'THIRD PRIZE',  cn:'三等奖', n:20 },
-  { en:'SECOND PRIZE', cn:'二等奖', n:10 },
-  { en:'FIRST PRIZE',  cn:'一等奖', n:5  }
+  { en:'THIRD PRIZE',  cn:'三等奖', n:10 },
+  { en:'SECOND PRIZE', cn:'二等奖', n:5  },
+  { en:'FIRST PRIZE',  cn:'一等奖', n:3  }
 ];
+
+/* 每轮开出的个数：一等奖 1 个 1 个开，其余 5 个 5 个开 */
+function cnt(i){ return i === 3 ? 1 : 5; }
 
 var pi = 0, rolling = false, timer = null, seq = 0;
 var pool = [], opened = [[], [], [], []], cards = [], recs = [];
@@ -282,9 +316,13 @@ var btn = document.getElementById('btn'),
     enEl = document.getElementById('en'),
     cnEl = document.getElementById('cn'),
     resetEl = document.getElementById('reset'),
+    slotsEl = document.getElementById('slots'),
     stageEl = document.getElementById('stage');
 
 cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+
+/* 当前参与开奖的牌：一等奖只留中间一张大牌 */
+function activeCards(){ return pi === 3 ? [cards[2]] : cards; }
 
 function pad(n){ return String(n).padStart(4, '0'); }
 function rnd(){ return Math.floor(Math.random() * TOTAL) + 1; }
@@ -297,8 +335,8 @@ function buildPool(){
 }
 
 /* ---- 进度 ---- */
-function totalRounds(){ return PRIZES[pi].n / DRAW; }
-function curRound(){ return Math.floor(opened[pi].length / DRAW) + 1; }
+function totalRounds(){ return Math.ceil(PRIZES[pi].n / cnt(pi)); }
+function curRound(){ return Math.floor(opened[pi].length / cnt(pi)) + 1; }
 function totalOpened(){ return opened.reduce(function(a, l){ return a + l.length; }, 0); }
 function prizeFull(i){ return opened[i].length >= PRIZES[i].n; }
 function allDone(){ return opened.every(function(l, i){ return l.length >= PRIZES[i].n; }); }
@@ -307,6 +345,8 @@ function renderHead(){
   var p = PRIZES[pi];
   enEl.textContent = p.en;
   cnEl.textContent = p.cn;
+  /* 一等奖只留一张大牌 */
+  slotsEl.classList.toggle('solo', pi === 3);
 }
 function setBtn(text, cls){
   btn.querySelector('span').textContent = text;
@@ -331,43 +371,56 @@ function burst(host){
   var hr = host.getBoundingClientRect(), sr = stageEl.getBoundingClientRect();
   var x = hr.left - sr.left + hr.width / 2, y = hr.top - sr.top + hr.height / 2;
   var lv = Math.min(pi, 3);
-  var n = 14 + lv * 9;
-  var reach = 108 + lv * 56;
+
+  /* 冲击环：一圈光从号码处炸开 */
+  var ring = document.createElement('i');
+  ring.className = 'shock';
+  ring.style.left = x + 'px'; ring.style.top = y + 'px';
+  ring.style.color = lv === 3 ? '#f2d391' : '#ffe6a0';
+  ring.style.width = ring.style.height = (168 + lv * 84) + 'px';
+  stageEl.appendChild(ring);
+  setTimeout(function(){ ring.remove(); }, 760);
+
+  var n = 20 + lv * 10;
+  var reach = 150 + lv * 78;
   for(var i = 0; i < n; i++){
     var p = document.createElement('i');
     p.className = 'spark';
-    var a = (Math.PI * 2 / n) * i + Math.random() * .5;
-    var d = reach * (.55 + Math.random() * .75);
+    var a = (Math.PI * 2 / n) * i + Math.random() * .42;
+    var d = reach * (.48 + Math.random() * .82);
     p.style.left = x + 'px'; p.style.top = y + 'px';
     p.style.color = FW[(i + lv) % FW.length];
-    p.style.width = p.style.height = (3 + lv * .7 + Math.random() * 3).toFixed(0) + 'px';
+    p.style.width = p.style.height = (4 + lv * .8 + Math.random() * 3).toFixed(0) + 'px';
     p.style.setProperty('--tx', (Math.cos(a) * d).toFixed(1) + 'px');
-    p.style.setProperty('--ty', (Math.sin(a) * d + 24 + lv * 8).toFixed(1) + 'px');
+    p.style.setProperty('--ty', (Math.sin(a) * d + 28 + lv * 10).toFixed(1) + 'px');
     stageEl.appendChild(p);
-    (function(el){ setTimeout(function(){ el.remove(); }, 1500); })(p);
+    (function(el){ setTimeout(function(){ el.remove(); }, 1600); })(p);
   }
 }
 
-/* ---- 抽选（每轮固定 5 个） ---- */
+/* ---- 抽选（幸运/三等/二等每轮 5 个，一等奖每轮 1 个） ---- */
 function startDraw(){
-  if(rolling || prizeFull(pi) || pool.length < DRAW) return;
+  var n = cnt(pi);
+  if(rolling || prizeFull(pi) || pool.length < n) return;
   seq++;
   rolling = true;
   refreshBtn();
-  cards.forEach(function(c){ c.classList.remove('locked', 'held'); c.classList.add('rolling'); });
+  var live = activeCards();
+  live.forEach(function(c){ c.classList.remove('locked', 'held'); c.classList.add('rolling'); });
   timer = setInterval(function(){
-    cards.forEach(function(c){ c.querySelector('.num').textContent = pad(rnd()); });
+    live.forEach(function(c){ c.querySelector('.num').textContent = pad(rnd()); });
   }, 45);
 }
 
 function stopDraw(){
   if(!rolling) return;
   var mySeq = ++seq;
+  var n = cnt(pi), live = activeCards();
   rolling = false;
   clearInterval(timer); timer = null;
 
   var picks = [];
-  for(var i = 0; i < DRAW; i++){
+  for(var i = 0; i < n; i++){
     var k = Math.floor(Math.random() * pool.length);
     picks.push(pool.splice(k, 1)[0]);
   }
@@ -376,7 +429,7 @@ function stopDraw(){
   buildPool();
 
   /* 1. 全部数字同时定住（白底红字，抖动停止） */
-  cards.forEach(function(c, i){
+  live.forEach(function(c, i){
     c.classList.remove('rolling');
     c.classList.add('held');
     c.querySelector('.num').textContent = pad(picks[i]);
@@ -384,7 +437,7 @@ function stopDraw(){
   if(window.__fwBurst) window.__fwBurst(pi);
 
   /* 2. 逐张点亮成红卡，数字不再变化 */
-  cards.forEach(function(c, i){
+  live.forEach(function(c, i){
     setTimeout(function(){
       if(mySeq !== seq) return;
       c.classList.remove('held');
@@ -397,7 +450,7 @@ function stopDraw(){
     if(mySeq !== seq) return;
     renderHead(); refreshBtn(); save();
     if(recOpen) renderLog();
-  }, 110 + DRAW * 150 + 120);
+  }, 110 + n * 150 + 120);
 }
 
 function advance(){
@@ -419,10 +472,15 @@ function onBtn(){
   startDraw();
 }
 btn.addEventListener('click', onBtn);
+
 document.addEventListener('keydown', function(e){
-  if(e.code === 'Space' || e.key === ' '){ e.preventDefault(); if(!recOpen) onBtn(); }
-  if(e.key === 'f' || e.key === 'F'){ e.preventDefault(); toggleFs(); setTimeout(syncFs, 120); }
+  var k = (e.key || '').toLowerCase();
+  var space = (e.code === 'Space' || e.key === ' ');
+
+  if(space){ e.preventDefault(); if(!recOpen) onBtn(); return; }
+  if(k === 'f'){ e.preventDefault(); toggleFs(); setTimeout(syncFs, 120); }
 });
+
 
 /* ---- 存档 ---- */
 function save(){
@@ -497,14 +555,16 @@ var recWrap = document.getElementById('recWrap'),
 
 function renderLog(){
   var total = PRIZES.reduce(function(a, p){ return a + p.n; }, 0);
-  recSum.textContent = '已开 ' + Math.min(recs.length * DRAW, total) + ' / ' + total + ' 名';
+  var got = recs.reduce(function(a, r){ return a + r.ns.length; }, 0);
+  recSum.textContent = '已开 ' + Math.min(got, total) + ' / ' + total + ' 名';
   if(!recs.length){ recBody.innerHTML = '<p class="empty">还没有开出的号码</p>'; return; }
   var html = '';
   for(var i = PRIZES.length - 1; i >= 0; i--){
     var rows = recs.filter(function(r){ return r.p === i; });
     if(!rows.length) continue;
+    var gotI = rows.reduce(function(a, r){ return a + r.ns.length; }, 0);
     html += '<section class="rg"><h3>' + PRIZES[i].cn +
-            '<em>' + Math.min(rows.length * DRAW, PRIZES[i].n) + ' / ' + PRIZES[i].n + '</em></h3>';
+            '<em>' + Math.min(gotI, PRIZES[i].n) + ' / ' + PRIZES[i].n + '</em></h3>';
     for(var j = rows.length - 1; j >= 0; j--){
       var ts = rows[j].t ? '<u>' + new Date(rows[j].t).toLocaleString('zh-CN',
                  { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }) + '</u>' : '';
@@ -534,11 +594,11 @@ recClose.addEventListener('click', closeRec);
 recExport.addEventListener('click', function(){
   if(!recs.length) return;
   var lines = ['奖项,轮次,号码1,号码2,号码3,号码4,号码5,开奖时间'];
-  var cnt = {};
+  var seqCnt = {};
   recs.forEach(function(r){
-    cnt[r.p] = (cnt[r.p] || 0) + 1;
+    seqCnt[r.p] = (seqCnt[r.p] || 0) + 1;
     var t = r.t ? new Date(r.t).toLocaleString('zh-CN') : '';
-    lines.push([PRIZES[r.p].cn, '第' + cnt[r.p] + '轮']
+    lines.push([PRIZES[r.p].cn, '第' + seqCnt[r.p] + '轮']
       .concat(r.ns.map(pad)).concat([t]).join(','));
   });
   var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8' });
@@ -585,7 +645,8 @@ document.addEventListener('keydown', function(e){
   try{ d = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
   if(d && Array.isArray(d.opened)){
     opened = [0, 1, 2, 3].map(function(i){
-      return Array.isArray(d.opened[i]) ? d.opened[i] : [];
+      var list = Array.isArray(d.opened[i]) ? d.opened[i] : [];
+      return list.slice(0, PRIZES[i].n);           /* 规则调整后截断超额旧数据 */
     });
     pi = typeof d.pi === 'number' ? Math.min(d.pi, 3) : 0;
     if(prizeFull(pi) && !allDone()) pi++;
@@ -594,24 +655,68 @@ document.addEventListener('keydown', function(e){
   /* 老存档没有逐轮记录时，按已开号码回填 */
   if(!recs.length && totalOpened()){
     opened.forEach(function(list, i){
-      for(var k = 0; k < list.length; k += DRAW){
-        var ns = list.slice(k, k + DRAW);
+      var step = cnt(i);
+      for(var k = 0; k < list.length; k += step){
+        var ns = list.slice(k, k + step);
         if(ns.length) recs.push({ p: i, ns: ns, t: 0 });
       }
     });
   }
   buildPool();
   /* 显示该奖项最近一轮的号码 */
-  var lastRound = opened[pi].slice(-DRAW);
-  if(lastRound.length === DRAW){
-    cards.forEach(function(c, i){
+  var n0 = cnt(pi), lastRound = opened[pi].slice(-n0);
+  renderHead(); refreshBtn();
+  if(lastRound.length === n0){
+    var live = activeCards();
+    live.forEach(function(c, i){
+      if(lastRound[i] === undefined) return;
       c.classList.add('locked');
       c.querySelector('.num').textContent = pad(lastRound[i]);
     });
   }
-  renderHead(); refreshBtn();
 })();
 
+</script>
+
+<script>
+/* ---- 节目封面墙：占位格；同名节目图放入 images/ 即自动替换；开关状态自动记住 ---- */
+(function(){
+  var wall = document.getElementById('wall');
+  var btn = document.getElementById('wallBtn');
+  if(!wall) return;
+  var GAP = 10, MIN = 132, IMG = 48;
+
+  /* 按容器尺寸自适应行列，图片循环复用，铺满整屏不留空位 */
+  function build(){
+    var W = wall.clientWidth || window.innerWidth;
+    var H = wall.clientHeight || window.innerHeight;
+    if(!W || !H) return;
+    var cols = Math.max(1, Math.floor((W + GAP) / (MIN + GAP)));
+    var rows = Math.max(1, Math.floor((H + GAP) / (MIN + GAP)));
+    wall.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
+    wall.style.gridTemplateRows = 'repeat(' + rows + ',1fr)';
+    var total = cols * rows, html = '';
+    for(var i = 0; i < total; i++){
+      var n = (i % IMG) + 1, id = (n < 10 ? '0' : '') + n;
+      html += '<div class="wl"><img src="images/wall-' + id + '.jpg" alt="" onerror="this.style.display=\'none\'"></div>';
+    }
+    wall.innerHTML = html;
+  }
+  build();
+  window.addEventListener('resize', build);
+
+  var WKEY = 'phantom_wall_v1';
+  function isOn(){ return document.body.classList.contains('f-wall'); }
+  function setWall(v){
+    document.body.classList.toggle('f-wall', !!v);
+    if(v) build();
+    try{ localStorage.setItem(WKEY, v ? '1' : '0'); }catch(e){}
+  }
+  var saved = '0';
+  try{ saved = localStorage.getItem(WKEY) || '0'; }catch(e){}
+  setWall(saved === '1');
+  if(btn) btn.addEventListener('click', function(){ setWall(!isOn()); });
+})();
 </script>
 
 <script>
@@ -620,7 +725,7 @@ document.addEventListener('keydown', function(e){
   var cv = document.getElementById('fw');
   if(!cv || !cv.getContext) return;
   if(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  var cx = cv.getContext('2d'), W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var cx = cv.getContext('2d'), W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 1.5);
   function size(){
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
@@ -632,42 +737,37 @@ document.addEventListener('keydown', function(e){
   var COL = ['#d81e0f', '#e0a23a', '#c8952c', '#c0341f', '#e8c06a'];
   var parts = [], gap = 1500, acc = gap, last = 0;
 
-  /* 只在牌面上下的空白带里放：横向压扁，绝不压号码 */
+  /* 只在牌面上下的空白带里放，左右上下均匀炸开（圆形） */
   function bandY(){
-    if(Math.random() < 0.64) return H * (0.170 + Math.random() * 0.045); // 标题与牌顶之间
-    return H * (0.805 + Math.random() * 0.045);                          // 牌底与按钮之间
+    if(Math.random() < 0.64) return H * (0.152 + Math.random() * 0.034); // 标题与牌顶之间
+    return H * (0.834 + Math.random() * 0.028);                          // 牌底与按钮之间
   }
 
   function shoot(mult, colPick){
     var x = W * (0.10 + Math.random() * 0.84);
     var y = bandY();
     var c = colPick || COL[(Math.random() * COL.length) | 0];
-    var n = Math.round((32 + ((Math.random() * 16) | 0)) * mult);
-    var sp0 = (82 + Math.random() * 66) * mult;
+    var n = Math.round((26 + ((Math.random() * 12) | 0)) * mult);
+    var sp0 = (66 + Math.random() * 40) * mult;
     for(var i = 0; i < n; i++){
-      var a = Math.PI * 2 * i / n + (Math.random() - .5) * .2;
+      var a = Math.PI * 2 * i / n + (Math.random() - .5) * .24;
       var sp = sp0 * (.55 + Math.random() * .6);
-      parts.push({ x:x, y:y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp * (mult > 1 ? .46 : .60),
-                   t:0, ttl:(1500 + Math.random() * 700) * (mult > 1 ? 1.15 : 1),
-                   c:c, r:(1.1 + Math.random() * 1.3) * (mult > 1 ? 1.25 : 1) });
+      parts.push({ x:x, y:y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
+                   t:0, ttl:(1500 + Math.random() * 700) * (mult > 1 ? 1.1 : 1),
+                   c:c, r:(1.1 + Math.random() * 1.2) * (mult > 1 ? 1.25 : 1) });
     }
-    /* 爆开的瞬间一点微光 */
-    parts.push({ x:x, y:y, flash:1, t:0, ttl:460, c:c, vx:0, vy:0,
-                 r:0, fm:mult > 1 ? 1.5 : 1 });
+    /* 爆开的瞬间一点光 */
+    parts.push({ x:x, y:y, flash:1, t:0, ttl:480, c:c, vx:0, vy:0,
+                 r:0, fm:mult > 1 ? 1.5 : 1.1 });
   }
 
   /* 开奖时按奖项等级放一发大的：0 幸运 1 三等 2 二等 3 一等 */
   window.__fwBurst = function(lv){
     lv = Math.max(0, Math.min(3, lv | 0));
-    var mult = 1.20 + lv * 0.42;                 // 1.20 / 1.62 / 2.04 / 2.46
-    var gold = lv === 3 ? '#dfa63c' : null;
-    shoot(mult, gold);
-    if(lv >= 2){
-      setTimeout(function(){ shoot(mult * 0.8, COL[1]); }, 190);
-    }
-    if(lv === 3){
-      setTimeout(function(){ shoot(mult * 0.7, '#e8c06a'); }, 380);
-    }
+    var mult = 1.10 + lv * 0.30;                 // 1.10 / 1.40 / 1.70 / 2.00
+    shoot(mult, lv === 3 ? '#dfa63c' : null);
+    if(lv >= 2){ setTimeout(function(){ shoot(mult * .75, COL[1]); }, 200); }
+    if(lv === 3){ setTimeout(function(){ shoot(mult * .65, '#e8c06a'); }, 420); }
   };
 
   function loop(now){
@@ -676,8 +776,8 @@ document.addEventListener('keydown', function(e){
     cx.clearRect(0, 0, W, H);
     acc += dt;
     if(acc >= gap){
-      acc = 0; gap = 1400 + Math.random() * 1600;
-      if(parts.length < 620) shoot(1);
+      acc = 0; gap = 2400 + Math.random() * 2000;
+      if(parts.length < 420) shoot(1);
     }
     for(var i = parts.length - 1; i >= 0; i--){
       var p = parts[i];
@@ -689,16 +789,16 @@ document.addEventListener('keydown', function(e){
       p.vx *= 0.984;
       p.vy = p.vy * 0.984 + 7 * dt / 1000;
       if(p.flash){
-        cx.globalAlpha = (1 - k) * (1 - k) * 0.11;
+        cx.globalAlpha = (1 - k) * (1 - k) * 0.14;
         cx.fillStyle = p.c;
-        cx.beginPath(); cx.arc(p.x, p.y, (10 + k * 42) * (p.fm || 1), 0, 6.2832); cx.fill();
+        cx.beginPath(); cx.arc(p.x, p.y, (12 + k * 46) * (p.fm || 1), 0, 6.2832); cx.fill();
         continue;
       }
-      var a = (1 - k) * (1 - k) * 0.42;
+      var a = (1 - k) * (1 - k) * 0.48;
       /* 外圈柔光 + 芯 */
-      cx.globalAlpha = a * 0.40;
+      cx.globalAlpha = a * 0.38;
       cx.fillStyle = p.c;
-      cx.beginPath(); cx.arc(p.x, p.y, p.r * 3.2 * (1 - k * .3), 0, 6.2832); cx.fill();
+      cx.beginPath(); cx.arc(p.x, p.y, p.r * 3.0 * (1 - k * .3), 0, 6.2832); cx.fill();
       cx.globalAlpha = a;
       cx.beginPath(); cx.arc(p.x, p.y, p.r * (1 - k * .3), 0, 6.2832); cx.fill();
     }
