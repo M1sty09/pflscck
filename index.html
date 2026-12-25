@@ -137,12 +137,12 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
   font-size:8.5px;letter-spacing:.04em;color:rgba(29,21,18,.32);
   font-variant-numeric:tabular-nums}
 
-/* ===== 五张号牌 ===== */
-.slots{position:relative;z-index:3;flex:1;min-height:0;display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.2vw,18px);align-items:center}
+/* ===== 主号牌（五位数模式） ===== */
+.slots{position:relative;z-index:3;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 
 .card{position:relative;display:flex;flex-direction:column;justify-content:center;
-  background:var(--paper);color:var(--ink);height:clamp(240px,58vh,660px);
+  background:var(--paper);color:var(--ink);width:min(820px,70vw);
+  height:clamp(260px,58vh,600px);
   padding:clamp(10px,1.6vh,16px) clamp(10px,1.1vw,16px);
   container-type:size;border-radius:4px;
   box-shadow:inset 0 0 0 4px var(--red), inset 0 0 0 6px rgba(200,149,44,.6),
@@ -152,10 +152,12 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
   background:var(--red);color:#ffe6a0;font-family:var(--mono);font-size:9px;
   letter-spacing:.34em;text-align:center;line-height:1;padding:7px 0 6px;
   box-shadow:0 2px 0 rgba(200,149,44,.7)}
-.num{position:relative;z-index:2;align-self:center;text-align:center;
-  font-family:var(--disp);font-size:min(44cqw,54cqh);
-  line-height:.92;letter-spacing:-.01em;color:rgba(29,21,18,.20);
-  font-variant-numeric:tabular-nums}
+.num{position:relative;z-index:2;align-self:center;display:flex;gap:clamp(8px,1.6vw,22px)}
+.d{font-family:var(--disp);font-size:min(15cqw,27cqh);line-height:.92;letter-spacing:-.01em;
+  color:rgba(29,21,18,.20);font-variant-numeric:tabular-nums;width:1em;text-align:center;flex:0 0 auto}
+.d.star{color:rgba(200,149,44,.40)}
+.card.held .d.lit{color:#8f0f06;font-weight:700}
+.card.locked .d{color:#ffe6a0}
 
 .card.rolling{
   box-shadow:inset 0 0 0 4px var(--red), inset 0 0 0 6px rgba(200,149,44,.6),
@@ -214,12 +216,6 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
 @keyframes shock{0%{opacity:.95;transform:translate(-50%,-50%) scale(.12)}
   100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 
-/* 一等奖：只留中间一张大牌 */
-.slots.solo{grid-template-columns:minmax(0,1fr);justify-items:center}
-.slots.solo .card{display:none}
-.slots.solo .card:nth-child(3){display:flex;width:min(620px,40vw);
-  height:clamp(280px,60vh,700px)}
-.slots.solo .card:nth-child(3) .num{font-size:min(43cqw,48cqh)}
 
 @media(max-width:1100px){
   .hdr-mid{display:none}
@@ -262,23 +258,22 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
   <div class="head">
     <div class="ttl">
       <div class="row">
-        <h1 id="en">LUCKY DRAW</h1>
-        <span class="cn" id="cn">幸运奖</span>
+        <h1 id="en">THIRD PRIZE</h1>
+        <span class="cn" id="cn">三等奖</span>
       </div>
     </div>
   </div>
 
   <div class="slots" id="slots">
-    <div class="card"><div class="tab"></div><div class="num">0000</div></div>
-    <div class="card"><div class="tab"></div><div class="num">0000</div></div>
-    <div class="card"><div class="tab"></div><div class="num">0000</div></div>
-    <div class="card"><div class="tab"></div><div class="num">0000</div></div>
-    <div class="card"><div class="tab"></div><div class="num">0000</div></div>
+    <div class="card" id="bigCard">
+      <div class="tab" id="cardTab"></div>
+      <div class="num" id="bigNum"><span class="d">*</span><span class="d">*</span><span class="d">*</span><span class="d">*</span><span class="d">*</span></div>
+    </div>
   </div>
 
   <div class="bar">
     <button class="btn" id="btn"><span>抽 籤</span></button>
-    <button class="rst" id="reset">重置号池</button>
+    <button class="rst" id="reset">重置进度</button>
   </div>
 </main>
 
@@ -288,7 +283,7 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
   <aside class="panel" role="dialog" aria-label="抽奖记录">
     <div class="pHead">
       <h2>抽 奖 记 录</h2>
-      <span class="pSum" id="recSum">已开 0 / 75</span>
+      <span class="pSum" id="recSum">已开 0 / 3 组</span>
       <button class="pClose" id="recExport">导 出</button>
       <button class="pClose" id="recClose">关 闭</button>
     </div>
@@ -298,55 +293,48 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
 </div>
 
 <script>
-var TOTAL = 9999, DRAW = 5, KEY = 'phantom_newyear_v5';
+var TOTAL = 17000, KEY = 'lottery_digit_v1';
+/* 数位：0 万位 · 1 千位 · 2 百位 · 3 十位 · 4 个位；star 位不抽取，显示 * */
 var PRIZES = [
-  { en:'LUCKY DRAW',   cn:'幸运奖', n:40 },
-  { en:'THIRD PRIZE',  cn:'三等奖', n:10 },
-  { en:'SECOND PRIZE', cn:'二等奖', n:5  },
-  { en:'FIRST PRIZE',  cn:'一等奖', n:3  }
+  { en:'THIRD PRIZE',  cn:'三等奖', fixed:[0,3,4], order:[0,3,4], star:[1,2], desc:'万位 · 十位 · 个位' },
+  { en:'SECOND PRIZE', cn:'二等奖', fixed:[2,3,4], order:[2,3,4], star:[0,1], desc:'后三位 · 百 十 个' },
+  { en:'FIRST PRIZE',  cn:'一等奖', fixed:[1,2,3,4], order:[1,2,3,4], star:[0],   desc:'后四位 · 千 百 十 个' }
 ];
 
-/* 每轮开出的个数：一等奖 1 个 1 个开，其余 5 个 5 个开 */
-function cnt(i){ return i === 3 ? 1 : 5; }
-
 var pi = 0, rolling = false, timer = null, seq = 0;
-var pool = [], opened = [[], [], [], []], cards = [], recs = [];
+var opened = [[], [], []], recs = [];
 
 var btn = document.getElementById('btn'),
     enEl = document.getElementById('en'),
     cnEl = document.getElementById('cn'),
     resetEl = document.getElementById('reset'),
-    slotsEl = document.getElementById('slots'),
-    stageEl = document.getElementById('stage');
+    stageEl = document.getElementById('stage'),
+    bigCard = document.getElementById('bigCard'),
+    cardTab = document.getElementById('cardTab'),
+    digitSpans = Array.prototype.slice.call(document.querySelectorAll('#bigNum .d'));
 
-cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+/* 万位在 00001–17000 内只可能是 0 或 1，其余数位 0–9 */
+function rndDigit(pos){ return pos === 0 ? (Math.random() < 0.5 ? 0 : 1) : Math.floor(Math.random() * 10); }
 
-/* 当前参与开奖的牌：一等奖只留中间一张大牌 */
-function activeCards(){ return pi === 3 ? [cards[2]] : cards; }
-
-function pad(n){ return String(n).padStart(4, '0'); }
-function rnd(){ return Math.floor(Math.random() * TOTAL) + 1; }
-
-function buildPool(){
-  var used = {};
-  opened.forEach(function(list){ list.forEach(function(n){ used[n] = 1; }); });
-  pool = [];
-  for(var i = 1; i <= TOTAL; i++) if(!used[i]) pool.push(i);
+/* mode：数组，null / 非数字表示星号位 */
+function paint(mode){
+  digitSpans.forEach(function(sp, i){
+    var v = mode[i];
+    if(v === null || v === undefined){ sp.textContent = '*'; sp.classList.add('star'); }
+    else { sp.textContent = v; sp.classList.remove('star'); }
+  });
 }
 
-/* ---- 进度 ---- */
-function totalRounds(){ return Math.ceil(PRIZES[pi].n / cnt(pi)); }
-function curRound(){ return Math.floor(opened[pi].length / cnt(pi)) + 1; }
+/* ---- 进度：每个奖项只开 1 个组合 ---- */
 function totalOpened(){ return opened.reduce(function(a, l){ return a + l.length; }, 0); }
-function prizeFull(i){ return opened[i].length >= PRIZES[i].n; }
-function allDone(){ return opened.every(function(l, i){ return l.length >= PRIZES[i].n; }); }
+function prizeFull(i){ return opened[i].length >= 1; }
+function allDone(){ return opened.every(function(l){ return l.length >= 1; }); }
 
 function renderHead(){
   var p = PRIZES[pi];
   enEl.textContent = p.en;
   cnEl.textContent = p.cn;
-  /* 一等奖只留一张大牌 */
-  slotsEl.classList.toggle('solo', pi === 3);
+  cardTab.textContent = p.cn + ' · ' + p.desc;
 }
 function setBtn(text, cls){
   btn.querySelector('span').textContent = text;
@@ -366,11 +354,11 @@ function refreshBtn(){
 
 /* ---- 礼花：奖项越大，礼花越大 ---- */
 var FW = ['#d81e0f', '#e6bb5e', '#fff6dd', '#f3d68c'];
-function burst(host){
+function burst(host, lv){
   if(!host || !stageEl) return;
+  lv = Math.max(1, Math.min(3, lv || 1));
   var hr = host.getBoundingClientRect(), sr = stageEl.getBoundingClientRect();
   var x = hr.left - sr.left + hr.width / 2, y = hr.top - sr.top + hr.height / 2;
-  var lv = Math.min(pi, 3);
 
   /* 冲击环：一圈光从号码处炸开 */
   var ring = document.createElement('i');
@@ -398,59 +386,56 @@ function burst(host){
   }
 }
 
-/* ---- 抽选（幸运/三等/二等每轮 5 个，一等奖每轮 1 个） ---- */
+/* ---- 滚动：仅固定位跳动，星号位保持 * ---- */
 function startDraw(){
-  var n = cnt(pi);
-  if(rolling || prizeFull(pi) || pool.length < n) return;
+  if(rolling || prizeFull(pi)) return;
   seq++;
   rolling = true;
   refreshBtn();
-  var live = activeCards();
-  live.forEach(function(c){ c.classList.remove('locked', 'held'); c.classList.add('rolling'); });
+  bigCard.classList.remove('locked', 'held');
+  bigCard.classList.add('rolling');
+  var p = PRIZES[pi];
   timer = setInterval(function(){
-    live.forEach(function(c){ c.querySelector('.num').textContent = pad(rnd()); });
+    p.fixed.forEach(function(pos){ digitSpans[pos].textContent = rndDigit(pos); });
+    p.star.forEach(function(pos){ digitSpans[pos].textContent = '*'; });
   }, 45);
 }
 
 function stopDraw(){
   if(!rolling) return;
-  var mySeq = ++seq;
-  var n = cnt(pi), live = activeCards();
+  var mySeq = ++seq, p = PRIZES[pi];
   rolling = false;
   clearInterval(timer); timer = null;
 
-  var picks = [];
-  for(var i = 0; i < n; i++){
-    var k = Math.floor(Math.random() * pool.length);
-    picks.push(pool.splice(k, 1)[0]);
-  }
-  opened[pi] = opened[pi].concat(picks);
-  recs.push({ p: pi, ns: picks.slice(), t: Date.now() });
-  buildPool();
+  var ans = [null, null, null, null, null];
+  p.fixed.forEach(function(pos){ ans[pos] = rndDigit(pos); });
+  var mode = ans.map(function(v){ return v === null ? '*' : String(v); }).join('');
 
-  /* 1. 全部数字同时定住（白底红字，抖动停止） */
-  live.forEach(function(c, i){
-    c.classList.remove('rolling');
-    c.classList.add('held');
-    c.querySelector('.num').textContent = pad(picks[i]);
-  });
-  if(window.__fwBurst) window.__fwBurst(pi);
+  opened[pi] = [mode];
+  recs.push({ p: pi, ns: [mode], t: Date.now() });
 
-  /* 2. 逐张点亮成红卡，数字不再变化 */
-  live.forEach(function(c, i){
+  bigCard.classList.remove('rolling');
+  bigCard.classList.add('held');
+  paint(ans);
+
+  if(window.__fwBurst) window.__fwBurst(pi + 1);
+
+  /* 按抽取顺序逐位亮起 */
+  p.order.forEach(function(pos, k){
     setTimeout(function(){
       if(mySeq !== seq) return;
-      c.classList.remove('held');
-      c.classList.add('locked');
-      burst(c);
-    }, 110 + i * 150);
+      digitSpans[pos].classList.add('lit');
+      burst(bigCard, pi + 1);
+    }, 120 + k * 420);
   });
 
   setTimeout(function(){
     if(mySeq !== seq) return;
-    renderHead(); refreshBtn(); save();
+    bigCard.classList.remove('held');
+    bigCard.classList.add('locked');
+    refreshBtn(); save();
     if(recOpen) renderLog();
-  }, 110 + n * 150 + 120);
+  }, 120 + p.order.length * 420 + 160);
 }
 
 function advance(){
@@ -459,9 +444,9 @@ function advance(){
 }
 
 function resetCards(){
-  cards.forEach(function(c){
-    c.classList.remove('locked', 'rolling', 'held');
-    c.querySelector('.num').textContent = '0000';
+  bigCard.classList.remove('locked', 'rolling', 'held');
+  digitSpans.forEach(function(sp){
+    sp.textContent = '*'; sp.classList.add('star'); sp.classList.remove('lit');
   });
 }
 
@@ -492,11 +477,10 @@ var armed = false, armedT = null;
 function resetAll(){
   if(rolling){ clearInterval(timer); timer = null; rolling = false; }
   seq++;
-  opened = [[], [], [], []];
+  opened = [[], [], []];
   pi = 0;
-  buildPool();
   resetCards(); renderHead(); refreshBtn(); save();
-  /* 只重置号池与进度，历史记录保留；要清记录请到记录面板里操作 */
+  /* 只重置进度，历史记录保留；要清记录请到记录面板里操作 */
   if(recOpen) renderLog();
 }
 resetEl.addEventListener('click', function(){
@@ -506,14 +490,14 @@ resetEl.addEventListener('click', function(){
     resetEl.classList.add('danger');
     armedT = setTimeout(function(){
       armed = false;
-      resetEl.textContent = '重置号池';
+      resetEl.textContent = '重置进度';
       resetEl.classList.remove('danger');
     }, 3200);
     return;
   }
   clearTimeout(armedT);
   armed = false;
-  resetEl.textContent = '重置号池';
+  resetEl.textContent = '重置进度';
   resetEl.classList.remove('danger');
   resetAll();
 });
@@ -554,22 +538,21 @@ var recWrap = document.getElementById('recWrap'),
     recOpen = false;
 
 function renderLog(){
-  var total = PRIZES.reduce(function(a, p){ return a + p.n; }, 0);
-  var got = recs.reduce(function(a, r){ return a + r.ns.length; }, 0);
-  recSum.textContent = '已开 ' + Math.min(got, total) + ' / ' + total + ' 名';
-  if(!recs.length){ recBody.innerHTML = '<p class="empty">还没有开出的号码</p>'; return; }
+  var total = PRIZES.length;
+  var got = totalOpened();
+  recSum.textContent = '已开 ' + got + ' / ' + total + ' 组';
+  if(!recs.length){ recBody.innerHTML = '<p class="empty">还没有开出的组合</p>'; return; }
   var html = '';
   for(var i = PRIZES.length - 1; i >= 0; i--){
     var rows = recs.filter(function(r){ return r.p === i; });
     if(!rows.length) continue;
-    var gotI = rows.reduce(function(a, r){ return a + r.ns.length; }, 0);
     html += '<section class="rg"><h3>' + PRIZES[i].cn +
-            '<em>' + Math.min(gotI, PRIZES[i].n) + ' / ' + PRIZES[i].n + '</em></h3>';
+            '<em>' + rows.length + ' / 1 组</em></h3>';
     for(var j = rows.length - 1; j >= 0; j--){
       var ts = rows[j].t ? '<u>' + new Date(rows[j].t).toLocaleString('zh-CN',
                  { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }) + '</u>' : '';
-      html += '<div class="row"><i>第 ' + (j + 1) + ' 轮</i><b>' +
-              rows[j].ns.map(pad).join(' · ') + '</b>' + ts + '</div>';
+      html += '<div class="row"><i>' + PRIZES[i].desc + '</i><b>' +
+              rows[j].ns.join(' · ') + '</b>' + ts + '</div>';
     }
     html += '</section>';
   }
@@ -593,13 +576,12 @@ recClose.addEventListener('click', closeRec);
 /* 导出 CSV（含时间），方便另存留档 */
 recExport.addEventListener('click', function(){
   if(!recs.length) return;
-  var lines = ['奖项,轮次,号码1,号码2,号码3,号码4,号码5,开奖时间'];
+  var lines = ['奖项,匹配组合,规则,开奖时间'];
   var seqCnt = {};
   recs.forEach(function(r){
     seqCnt[r.p] = (seqCnt[r.p] || 0) + 1;
     var t = r.t ? new Date(r.t).toLocaleString('zh-CN') : '';
-    lines.push([PRIZES[r.p].cn, '第' + seqCnt[r.p] + '轮']
-      .concat(r.ns.map(pad)).concat([t]).join(','));
+    lines.push([PRIZES[r.p].cn, r.ns.join(' '), PRIZES[r.p].desc, t].join(','));
   });
   var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8' });
   var a = document.createElement('a');
@@ -644,35 +626,20 @@ document.addEventListener('keydown', function(e){
   var d = null;
   try{ d = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
   if(d && Array.isArray(d.opened)){
-    opened = [0, 1, 2, 3].map(function(i){
+    opened = [0, 1, 2].map(function(i){
       var list = Array.isArray(d.opened[i]) ? d.opened[i] : [];
-      return list.slice(0, PRIZES[i].n);           /* 规则调整后截断超额旧数据 */
+      return list.slice(0, 1);
     });
-    pi = typeof d.pi === 'number' ? Math.min(d.pi, 3) : 0;
+    pi = typeof d.pi === 'number' ? Math.min(d.pi, 2) : 0;
     if(prizeFull(pi) && !allDone()) pi++;
     recs = Array.isArray(d.recs) ? d.recs : [];
   }
-  /* 老存档没有逐轮记录时，按已开号码回填 */
-  if(!recs.length && totalOpened()){
-    opened.forEach(function(list, i){
-      var step = cnt(i);
-      for(var k = 0; k < list.length; k += step){
-        var ns = list.slice(k, k + step);
-        if(ns.length) recs.push({ p: i, ns: ns, t: 0 });
-      }
-    });
-  }
-  buildPool();
-  /* 显示该奖项最近一轮的号码 */
-  var n0 = cnt(pi), lastRound = opened[pi].slice(-n0);
   renderHead(); refreshBtn();
-  if(lastRound.length === n0){
-    var live = activeCards();
-    live.forEach(function(c, i){
-      if(lastRound[i] === undefined) return;
-      c.classList.add('locked');
-      c.querySelector('.num').textContent = pad(lastRound[i]);
-    });
+  /* 恢复当前奖项已开出的组合 */
+  var last = opened[pi][0];
+  if(last){
+    paint(last.split(''));
+    bigCard.classList.add('locked');
   }
 })();
 
@@ -761,7 +728,7 @@ document.addEventListener('keydown', function(e){
                  r:0, fm:mult > 1 ? 1.5 : 1.1 });
   }
 
-  /* 开奖时按奖项等级放一发大的：0 幸运 1 三等 2 二等 3 一等 */
+  /* 开奖时按奖项等级放一发大的：1 三等 2 二等 3 一等 */
   window.__fwBurst = function(lv){
     lv = Math.max(0, Math.min(3, lv | 0));
     var mult = 1.10 + lv * 0.30;                 // 1.10 / 1.40 / 1.70 / 2.00
