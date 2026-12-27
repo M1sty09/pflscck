@@ -694,20 +694,20 @@ document.addEventListener('keydown', function(e){
   var wall = document.getElementById('wall');
   var btn = document.getElementById('wallBtn');
   if(!wall) return;
-  var COLS = 6, ROWS = 4;
+  var COLS = 5, ROWS = 3;
   var IMGS = [
     'wall-01.png','wall-02.jpg','wall-03.jpg','wall-04.png','wall-05.jpg','wall-06.jpg',
-    'wall-07.jpg','wall-08.jpg','wall-09.jpg','wall-10.jpg','wall-11.jpg','wall-12.jpg'
+    'wall-07.jpg','wall-08.jpg','wall-09.jpg','wall-10.jpg','wall-11.jpg','wall-12.jpg',
+    'wall-13.png','wall-14.png','wall-15.png'
   ];
 
-  /* 固定 24 格；图片少于格子数时按清单循环复用，格子随墙面自适应拉伸 */
+  /* 15 格（5 列 × 3 行），每张封面只出现一次，不循环复用；格子随墙面自适应拉伸 */
   function build(){
     wall.style.gridTemplateColumns = 'repeat(' + COLS + ',1fr)';
     wall.style.gridTemplateRows = 'repeat(' + ROWS + ',1fr)';
-    var total = COLS * ROWS, html = '';
-    for(var i = 0; i < total; i++){
-      var src = 'images/' + IMGS[i % IMGS.length];
-      html += '<div class="wl"><img src="' + src + '" alt="" onerror="this.style.display=\'none\'"></div>';
+    var html = '';
+    for(var i = 0; i < IMGS.length; i++){
+      html += '<div class="wl"><img src="images/' + IMGS[i] + '" alt="" onerror="this.style.display=\'none\'"></div>';
     }
     wall.innerHTML = html;
   }
