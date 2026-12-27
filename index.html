@@ -156,7 +156,7 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
 .d{font-family:var(--disp);font-size:min(15cqw,27cqh);line-height:.92;letter-spacing:-.01em;
   color:rgba(29,21,18,.20);font-variant-numeric:tabular-nums;width:1em;text-align:center;flex:0 0 auto}
 .d.star{color:rgba(200,149,44,.40)}
-.card.held .d.lit{color:#8f0f06;font-weight:700}
+.card.rolling .d.lit, .card.held .d.lit{color:#c2140a;font-weight:700}
 .card.locked .d{color:#ffe6a0}
 
 .card.rolling{
@@ -296,13 +296,14 @@ body.f-wall #wallBtn{border-color:var(--red);color:var(--red)}
 var TOTAL = 17000, KEY = 'lottery_digit_v1';
 /* 数位：0 万位 · 1 千位 · 2 百位 · 3 十位 · 4 个位；star 位不抽取，显示 * */
 var PRIZES = [
-  { en:'THIRD PRIZE',  cn:'三等奖', fixed:[0,3,4], order:[0,3,4], star:[1,2], desc:'万位 · 十位 · 个位' },
-  { en:'SECOND PRIZE', cn:'二等奖', fixed:[2,3,4], order:[2,3,4], star:[0,1], desc:'后三位 · 百 十 个' },
-  { en:'FIRST PRIZE',  cn:'一等奖', fixed:[1,2,3,4], order:[1,2,3,4], star:[0],   desc:'后四位 · 千 百 十 个' }
+  { en:'THIRD PRIZE',  cn:'三等奖', fixed:[0,3,4], order:[0,3,4], star:[1,2], desc:'万位 · 十位 · 个位', stepwise:true  },
+  { en:'SECOND PRIZE', cn:'二等奖', fixed:[2,3,4], order:[2,3,4], star:[0,1], desc:'后三位 · 百 十 个', stepwise:false },
+  { en:'FIRST PRIZE',  cn:'一等奖', fixed:[1,2,3,4], order:[1,2,3,4], star:[0],   desc:'后四位 · 千 百 十 个', stepwise:false }
 ];
 
 var pi = 0, rolling = false, timer = null, seq = 0;
 var opened = [[], [], []], recs = [];
+var ans = [null, null, null, null, null], stopped = [];
 
 var btn = document.getElementById('btn'),
     enEl = document.getElementById('en'),
@@ -386,37 +387,76 @@ function burst(host, lv){
   }
 }
 
-/* ---- 滚动：仅固定位跳动，星号位保持 * ---- */
+/* ---- 滚动：仅未定格的固定位跳动，星号位保持 * ---- */
 function startDraw(){
   if(rolling || prizeFull(pi)) return;
   seq++;
   rolling = true;
+  ans = [null, null, null, null, null];
+  stopped = [];
   refreshBtn();
   bigCard.classList.remove('locked', 'held');
   bigCard.classList.add('rolling');
   var p = PRIZES[pi];
   timer = setInterval(function(){
-    p.fixed.forEach(function(pos){ digitSpans[pos].textContent = rndDigit(pos); });
+    p.fixed.forEach(function(pos){
+      if(stopped.indexOf(pos) === -1) digitSpans[pos].textContent = rndDigit(pos);
+    });
     p.star.forEach(function(pos){ digitSpans[pos].textContent = '*'; });
   }, 45);
 }
 
+/* 三等奖：按一次定一个数字，其余位继续滚动；全部定完后收尾 */
+function stopOneStep(){
+  var mySeq = seq, p = PRIZES[pi];
+  var pos = p.order[stopped.length];
+  ans[pos] = rndDigit(pos);
+  stopped.push(pos);
+  digitSpans[pos].textContent = ans[pos];
+  digitSpans[pos].classList.add('lit');
+  burst(bigCard, pi + 1);
+  if(stopped.length === p.order.length){
+    rolling = false;
+    clearInterval(timer); timer = null;
+    finishDraw(mySeq);
+  }
+}
+
+function finishDraw(mySeq){
+  var p = PRIZES[pi];
+  var mode = ans.map(function(v){ return v === null ? '*' : String(v); }).join('');
+  opened[pi] = [mode];
+  recs.push({ p: pi, ns: [mode], t: Date.now() });
+  bigCard.classList.remove('rolling');
+  bigCard.classList.add('held');
+  paint(ans);
+  if(window.__fwBurst) window.__fwBurst(pi + 1);
+  setTimeout(function(){
+    if(mySeq !== seq) return;
+    bigCard.classList.remove('held');
+    bigCard.classList.add('locked');
+    refreshBtn(); save();
+    if(recOpen) renderLog();
+  }, 300);
+}
+
+/* 其余奖项：一次停住，再按顺序逐位亮起 */
 function stopDraw(){
   if(!rolling) return;
   var mySeq = ++seq, p = PRIZES[pi];
   rolling = false;
   clearInterval(timer); timer = null;
 
-  var ans = [null, null, null, null, null];
-  p.fixed.forEach(function(pos){ ans[pos] = rndDigit(pos); });
-  var mode = ans.map(function(v){ return v === null ? '*' : String(v); }).join('');
+  var a = [null, null, null, null, null];
+  p.fixed.forEach(function(pos){ a[pos] = rndDigit(pos); });
+  var mode = a.map(function(v){ return v === null ? '*' : String(v); }).join('');
 
   opened[pi] = [mode];
   recs.push({ p: pi, ns: [mode], t: Date.now() });
 
   bigCard.classList.remove('rolling');
   bigCard.classList.add('held');
-  paint(ans);
+  paint(a);
 
   if(window.__fwBurst) window.__fwBurst(pi + 1);
 
@@ -445,16 +485,19 @@ function advance(){
 
 function resetCards(){
   bigCard.classList.remove('locked', 'rolling', 'held');
+  ans = [null, null, null, null, null];
+  stopped = [];
   digitSpans.forEach(function(sp){
     sp.textContent = '*'; sp.classList.add('star'); sp.classList.remove('lit');
   });
 }
 
 function onBtn(){
-  if(rolling) return stopDraw();
   if(allDone()) return;                     /* 礼成后不再响应，避免误触重开 */
   if(prizeFull(pi)) return advance();
-  startDraw();
+  if(!rolling){ startDraw(); return; }
+  if(PRIZES[pi].stepwise) stopOneStep();    /* 三等奖：按一次定一位 */
+  else stopDraw();
 }
 btn.addEventListener('click', onBtn);
 
