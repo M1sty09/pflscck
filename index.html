@@ -646,26 +646,25 @@ document.addEventListener('keydown', function(e){
 </script>
 
 <script>
-/* ---- 节目封面墙：占位格；同名节目图放入 images/ 即自动替换；开关状态自动记住 ---- */
+/* ---- 节目封面墙：节目图放入 images/ 并在此清单登记；图片不足格子数时循环复用 ---- */
 (function(){
   var wall = document.getElementById('wall');
   var btn = document.getElementById('wallBtn');
   if(!wall) return;
-  var GAP = 10, MIN = 132, IMG = 48;
+  var COLS = 6, ROWS = 4;
+  var IMGS = [
+    'wall-01.png','wall-02.jpg','wall-03.jpg','wall-04.png','wall-05.jpg','wall-06.jpg',
+    'wall-07.jpg','wall-08.jpg','wall-09.jpg','wall-10.jpg','wall-11.jpg','wall-12.jpg'
+  ];
 
-  /* 按容器尺寸自适应行列，图片循环复用，铺满整屏不留空位 */
+  /* 固定 24 格；图片少于格子数时按清单循环复用，格子随墙面自适应拉伸 */
   function build(){
-    var W = wall.clientWidth || window.innerWidth;
-    var H = wall.clientHeight || window.innerHeight;
-    if(!W || !H) return;
-    var cols = Math.max(1, Math.floor((W + GAP) / (MIN + GAP)));
-    var rows = Math.max(1, Math.floor((H + GAP) / (MIN + GAP)));
-    wall.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
-    wall.style.gridTemplateRows = 'repeat(' + rows + ',1fr)';
-    var total = cols * rows, html = '';
+    wall.style.gridTemplateColumns = 'repeat(' + COLS + ',1fr)';
+    wall.style.gridTemplateRows = 'repeat(' + ROWS + ',1fr)';
+    var total = COLS * ROWS, html = '';
     for(var i = 0; i < total; i++){
-      var n = (i % IMG) + 1, id = (n < 10 ? '0' : '') + n;
-      html += '<div class="wl"><img src="images/wall-' + id + '.jpg" alt="" onerror="this.style.display=\'none\'"></div>';
+      var src = 'images/' + IMGS[i % IMGS.length];
+      html += '<div class="wl"><img src="' + src + '" alt="" onerror="this.style.display=\'none\'"></div>';
     }
     wall.innerHTML = html;
   }
